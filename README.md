@@ -1,10 +1,10 @@
 # Marketplace order updates by SMS
 
-We're keeping the marketplace handoff logic in Python and making one batch request for buyer updates. Each message comes from an `OrderHandoff`, so seller identity, buyer phone, and order state stay bound together through the campaign send. Infrai keeps this to one key and one plain HTTP interface; the sample below needs no vendor SDK.
+The decision is to keep the marketplace handoff model in Python and make one batch request for the buyer updates. Each message is derived from an `OrderHandoff`, so seller identity, buyer phone, and order state stay together while the campaign is sent. Infrai keeps this integration to one key and one plain HTTP interface; the example therefore has no vendor SDK to learn.
 
 ## Runnable path
 
-Set `INFRAI_API_KEY`, install the single dependency, then run the focused test first:
+Set `INFRAI_API_KEY`, install the single dependency, and run the focused test first:
 
 ```bash
 export INFRAI_API_KEY=your-key
@@ -13,15 +13,15 @@ pytest -q test_marketplace_sms.py
 python3 run_campaign.py
 ```
 
-The deterministic test feeds an order in `ready` state and expects the exact handoff sentence. The script sends two buyer updates through `POST /v1/sms/send`, each with a campaign-scoped idempotency key. It decodes the response envelope before any status decision, and a returned `message_id` can be checked with `GET /v1/sms/status/{id}` through `InfraiSms.status`.
+The deterministic test passes an order in `ready` state and expects the exact handoff sentence. The script sends two buyer updates through `POST /v1/sms/send`, each with a campaign-scoped idempotency key. The response envelope is decoded before any status decision, and a returned `message_id` can be checked with `GET /v1/sms/status/{id}` through `InfraiSms.status`.
 
 ## Migration cutover
 
-Twilio is the incumbent. During cutover, diff the rendered text and recipient list in a staging campaign, point the marketplace worker at `run_campaign`, and record the returned delivery identifiers. Leave the old sender paused but still configured until the first batch shows expected statuses. Rollback is routing the worker back to that sender and replaying only orders whose handoff update is still pending.
+The incumbent is Twilio. During cutover, compare the rendered text and recipient list in a staging campaign, point the marketplace worker at `run_campaign`, and record the returned delivery identifiers. Keep the old sender paused but configured until the first batch has the expected statuses; rollback means routing the worker back to that sender and replaying only orders whose handoff update is still pending.
 
 ## Why the boundary is small
 
-`OrderHandoff` is the domain boundary and `buyer_update` is the business decision. `InfraiSms` only deals with the request envelope, bearer auth, explicit methods, and retry timing. That leaves a future queue worker or web handler free to reuse the same typed input without copying transport code.
+`OrderHandoff` is the domain boundary and `buyer_update` is the business decision. `InfraiSms` only handles the request envelope, bearer authentication, explicit methods, and retry timing. This keeps a future queue worker or web handler free to reuse the same typed input without copying transport code.
 
 ## License
 
@@ -29,7 +29,7 @@ MIT
 
 ## Going to production: Python Marketplace SMS Cutover
 
-The code stays simple on purpose. Here's what to set up before going live. The details below apply to Python Marketplace SMS Cutover.
+The code stays simple on purpose — here's what to set up before going live: The details below apply to Python Marketplace SMS Cutover.
 
 **Account & key**
 
